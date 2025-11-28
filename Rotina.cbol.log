@@ -1,0 +1,309 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. CADASTRO-ALUNOS.
+
+       ENVIRONMENT DIVISION.
+       INPUT-OUTPUT SECTION.
+       FILE-CONTROL.
+           SELECT ALUNO-FILE ASSIGN TO "alunos.dat"
+               ORGANIZATION IS INDEXED
+               ACCESS MODE  IS DYNAMIC
+               RECORD KEY   IS AL-RA
+               FILE STATUS  IS FS-STATUS.
+
+       DATA DIVISION.
+       FILE SECTION.
+       FD  ALUNO-FILE.
+       01  ALUNO-REG.
+           05 AL-RA.
+              10 AL-RA-ANO        PIC 9(04).
+              10 AL-RA-MAT        PIC 9(04).
+           05 AL-NOME             PIC X(30).
+           05 AL-SEXO             PIC X(01).
+           05 AL-CPF              PIC X(11).
+           05 AL-DIA-NASC         PIC 9(02).
+           05 AL-MES-NASC         PIC 9(02).
+           05 AL-ANO-NASC         PIC 9(04).
+           05 AL-EMAIL            PIC X(50).
+           05 AL-DDD              PIC 9(02).
+           05 AL-TEL              PIC 9(09).
+           05 AL-LOGRADOURO       PIC X(50).
+           05 AL-NUM-LOG          PIC 9(05).
+           05 AL-COMPL            PIC X(20).
+           05 AL-BAIRRO           PIC X(20).
+           05 AL-CIDADE           PIC X(20).
+           05 AL-UF               PIC X(02).
+           05 AL-CEP-NUM          PIC 9(05).
+           05 AL-CEP-SUFIXO       PIC 9(03).
+
+       WORKING-STORAGE SECTION.
+       77  FS-STATUS              PIC XX VALUE "00".
+       77  OPCAO-MENU             PIC 9 VALUE 9.
+       77  CONTINUA-ROTINA        PIC X VALUE "S".
+       77  RA-INPUT               PIC 9(08).
+
+       77  WS-UF-VALIDA           PIC X VALUE "N".
+       77  WS-SEXO-VALIDO         PIC X VALUE "N".
+       77  WS-CPF-VALIDO          PIC X VALUE "N".
+
+       PROCEDURE DIVISION.
+       MAIN-SECTION.
+           PERFORM INICIALIZAR-ARQUIVO
+           PERFORM UNTIL OPCAO-MENU = 0
+               PERFORM MENU-PRINCIPAL
+           END-PERFORM
+           CLOSE ALUNO-FILE
+           STOP RUN.
+
+       INICIALIZAR-ARQUIVO.
+           OPEN I-O ALUNO-FILE
+           IF FS-STATUS = "35"
+              *> arquivo nao existe, cria
+              OPEN OUTPUT ALUNO-FILE
+              CLOSE ALUNO-FILE
+              OPEN I-O ALUNO-FILE
+           END-IF.
+
+       MENU-PRINCIPAL.
+           DISPLAY "--------------------------------------".
+           DISPLAY "  CADASTRO DE ALUNOS - MENU".
+           DISPLAY "--------------------------------------".
+           DISPLAY "1 - Incluir Aluno".
+           DISPLAY "2 - Consultar Aluno".
+           DISPLAY "3 - Listar Alunos".
+           DISPLAY "0 - Sair".
+           DISPLAY "Opcao: " WITH NO ADVANCING
+           ACCEPT OPCAO-MENU
+
+           EVALUATE OPCAO-MENU
+              WHEN 1
+                 PERFORM ROTINA-INCLUSAO
+              WHEN 2
+                 PERFORM ROTINA-CONSULTA
+              WHEN 3
+                 PERFORM ROTINA-LISTAGEM
+              WHEN 0
+                 CONTINUE
+              WHEN OTHER
+                 DISPLAY "Opcao invalida."
+           END-EVALUATE.
+
+       ROTINA-INCLUSAO.
+           MOVE "S" TO CONTINUA-ROTINA
+           PERFORM UNTIL CONTINUA-ROTINA = "N"
+              DISPLAY "Digite RA (AAAAMMMM) ou 0 para voltar: "
+                  WITH NO ADVANCING
+              ACCEPT RA-INPUT
+              IF RA-INPUT = 0
+                 MOVE "N" TO CONTINUA-ROTINA
+              ELSE
+                 MOVE RA-INPUT(1:4) TO AL-RA-ANO
+                 MOVE RA-INPUT(5:4) TO AL-RA-MAT
+
+                 READ ALUNO-FILE KEY IS AL-RA
+                    INVALID KEY
+                       PERFORM LER-DADOS-ALUNO
+                       PERFORM VALIDAR-DADOS
+                       IF WS-SEXO-VALIDO = "S"
+                          AND WS-UF-VALIDA = "S"
+                          AND WS-CPF-VALIDO = "S"
+                             WRITE ALUNO-REG
+                             DISPLAY "Aluno incluido com sucesso."
+                       ELSE
+                             DISPLAY "Dados invalidos. Inclusao cancelada."
+                       END-IF
+                    NOT INVALID KEY
+                       DISPLAY "Ja existe aluno com esse RA."
+                 END-READ
+              END-IF
+           END-PERFORM.
+
+       LER-DADOS-ALUNO.
+           DISPLAY "Nome: " WITH NO ADVANCING
+           ACCEPT AL-NOME
+           DISPLAY "Sexo (F/M): " WITH NO ADVANCING
+           ACCEPT AL-SEXO
+           DISPLAY "CPF (11 digitos): " WITH NO ADVANCING
+           ACCEPT AL-CPF
+
+           DISPLAY "Dia nascimento (DD): " WITH NO ADVANCING
+           ACCEPT AL-DIA-NASC
+           DISPLAY "Mes nascimento (MM): " WITH NO ADVANCING
+           ACCEPT AL-MES-NASC
+           DISPLAY "Ano nascimento (AAAA): " WITH NO ADVANCING
+           ACCEPT AL-ANO-NASC
+
+           DISPLAY "Email: " WITH NO ADVANCING
+           ACCEPT AL-EMAIL
+
+           DISPLAY "DDD: " WITH NO ADVANCING
+           ACCEPT AL-DDD
+           DISPLAY "Telefone (9 digitos): " WITH NO ADVANCING
+           ACCEPT AL-TEL
+
+           DISPLAY "Logradouro: " WITH NO ADVANCING
+           ACCEPT AL-LOGRADOURO
+           DISPLAY "Numero: " WITH NO ADVANCING
+           ACCEPT AL-NUM-LOG
+           DISPLAY "Complemento: " WITH NO ADVANCING
+           ACCEPT AL-COMPL
+           DISPLAY "Bairro: " WITH NO ADVANCING
+           ACCEPT AL-BAIRRO
+           DISPLAY "Cidade: " WITH NO ADVANCING
+           ACCEPT AL-CIDADE
+           DISPLAY "UF (ex: SP): " WITH NO ADVANCING
+           ACCEPT AL-UF
+           DISPLAY "CEP (5 digitos): " WITH NO ADVANCING
+           ACCEPT AL-CEP-NUM
+           DISPLAY "Sufixo CEP (3 digitos): " WITH NO ADVANCING
+           ACCEPT AL-CEP-SUFIXO.
+
+       VALIDAR-DADOS.
+           *> Validar sexo
+           IF AL-SEXO = "F" OR AL-SEXO = "M"
+              MOVE "S" TO WS-SEXO-VALIDO
+           ELSE
+              MOVE "N" TO WS-SEXO-VALIDO
+              DISPLAY "Sexo invalido."
+           END-IF
+
+           *> Validacao simples de UF
+           MOVE "N" TO WS-UF-VALIDA
+           IF AL-UF NOT = SPACES
+              MOVE "S" TO WS-UF-VALIDA
+           ELSE
+              DISPLAY "UF invalida."
+           END-IF
+
+           *> Validacao simples de CPF
+           MOVE "N" TO WS-CPF-VALIDO
+           IF FUNCTION LENGTH(AL-CPF) = 11
+              AND AL-CPF NOT = "00000000000"
+              AND AL-CPF NOT = "11111111111"
+              AND AL-CPF NOT = "22222222222"
+              AND AL-CPF NOT = "33333333333"
+              AND AL-CPF NOT = "44444444444"
+              AND AL-CPF NOT = "55555555555"
+              AND AL-CPF NOT = "66666666666"
+              AND AL-CPF NOT = "77777777777"
+              AND AL-CPF NOT = "88888888888"
+              AND AL-CPF NOT = "99999999999"
+              MOVE "S" TO WS-CPF-VALIDO
+           ELSE
+              DISPLAY "CPF invalido (tamanho ou padrao)."
+           END-IF.
+
+       ROTINA-CONSULTA.
+           MOVE "S" TO CONTINUA-ROTINA
+           PERFORM UNTIL CONTINUA-ROTINA = "N"
+              DISPLAY "Digite RA para consulta (AAAAMMMM) ou 0: "
+                 WITH NO ADVANCING
+              ACCEPT RA-INPUT
+              IF RA-INPUT = 0
+                 MOVE "N" TO CONTINUA-ROTINA
+              ELSE
+                 MOVE RA-INPUT(1:4) TO AL-RA-ANO
+                 MOVE RA-INPUT(5:4) TO AL-RA-MAT
+
+                 READ ALUNO-FILE KEY IS AL-RA
+                    INVALID KEY
+                       DISPLAY "Aluno nao encontrado."
+                    NOT INVALID KEY
+                       PERFORM MOSTRAR-DADOS
+                 END-READ
+              END-IF
+           END-PERFORM.
+
+       MOSTRAR-DADOS.
+           DISPLAY "RA..........: " AL-RA-ANO AL-RA-MAT
+           DISPLAY "Nome........: " AL-NOME
+           DISPLAY "Sexo........: " AL-SEXO
+           DISPLAY "CPF.........: " AL-CPF
+           DISPLAY "Nascimento..: " AL-DIA-NASC "/" AL-MES-NASC
+                                      "/" AL-ANO-NASC
+           DISPLAY "Email.......: " AL-EMAIL
+           DISPLAY "Telefone....: (" AL-DDD ") " AL-TEL
+           DISPLAY "Endereco....: " AL-LOGRADOURO " " AL-NUM-LOG
+           DISPLAY "Compl/Bairro: " AL-COMPL " / " AL-BAIRRO
+           DISPLAY "Cidade/UF...: " AL-CIDADE " - " AL-UF
+           DISPLAY "CEP.........: " AL-CEP-NUM "-" AL-CEP-SUFIXO
+           DISPLAY "--------------------------------------".
+
+       ROTINA-LISTAGEM.
+           DISPLAY "=== LISTAGEM DE ALUNOS (POR RA) ===".
+
+           MOVE 0 TO AL-RA-ANO AL-RA-MAT
+           MOVE "00" TO FS-STATUS
+
+           START ALUNO-FILE KEY >= AL-RA
+               INVALID KEY
+                   DISPLAY "Nenhum registro encontrado."
+                   EXIT PARAGRAPH
+           END-START
+
+           READ ALUNO-FILE NEXT RECORD
+               AT END
+                   DISPLAY "Nenhum registro para listar."
+                   EXIT PARAGRAPH
+           END-READ
+
+           PERFORM UNTIL FS-STATUS = "10"
+              DISPLAY "RA: " AL-RA-ANO AL-RA-MAT
+              DISPLAY "NOME: " AL-NOME
+              DISPLAY "TEL: (" AL-DDD ") " AL-TEL
+              DISPLAY "EMAIL: " AL-EMAIL
+              DISPLAY "--------------------------------"
+              READ ALUNO-FILE NEXT RECORD
+                  AT END
+                     MOVE "10" TO FS-STATUS
+              END-READ
+           END-PERFORM.
+
+
+
+
+
+COMO TESTAR
+COLOQUE ISSO NO INPUT E VEJA A ROTINA ACONTECER
+1
+20250001
+Ana Silva
+F
+12345678901
+10
+01
+2000
+ana@email.com
+11
+999999999
+Rua A
+10
+Apto 1
+Centro
+Sao Paulo
+SP
+01001
+000
+20250002
+Bruno Souza
+M
+10987654321
+15
+02
+2001
+bruno@email.com
+21
+888888888
+Rua B
+20
+Casa
+Bairro B
+Rio de Janeiro
+RJ
+20000
+111
+0
+3
+2
+20250001
+0
+0
